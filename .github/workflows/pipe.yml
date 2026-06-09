@@ -1,29 +1,43 @@
-on :
-    push:
-        branches: [main]
-    pull_request:
-        branches: [main]
- 
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
 jobs:
-    build:
-      runs-on: ubuntu-latest
-      steps:
-        - uses: actions/checkout@v2
-        - name: Set up Python 3.8
-          uses: actions/setup-python@v2
-          with:
-            python-version: 3.8
-        - name: Install dependencies
-          run: |
-            python -m pip install --upgrade pip
-            pip install -r requirements.txt
-        - name: Run tests
-          run: |
-            pytest tests/
-            
-        - name: Build and push Docker image
-          uses: docker/build-push-action@v2
-          with:
-            context: .
-            push: true
-            tags: anafay15/myapp:latest    
+  integration-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 1. Spin up the application and database
+      - name: Start Docker Infrastructure
+        run: docker compose up -d --build
+
+      # 2. Give the containers a few seconds to boot
+      - name: Wait for services
+        run: sleep 5
+
+      # 3. Setup Python on the GitHub Runner to execute the tests
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      # 4. Install only the testing libraries on the runner
+      - name: Install Test Dependencies
+        run: pip install pytest requests
+
+      # 5. Run the tests against the live localhost:5000 environment
+      - name: Run Pytest
+        run: pytest tests/
+
+      # 6. Clean up resources (runs even if tests fail)
+      - name: Tear down Infrastructure
+        if: always()
+        run: docker compose down
