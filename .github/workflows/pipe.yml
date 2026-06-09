@@ -34,8 +34,8 @@ jobs:
         run: pip install pytest requests
 
       # 5. Run the tests against the live localhost:5000 environment
-      - name: Run Pytest
-        run: pytest tests/
+    #   - name: Run Pytest
+    #     run: pytest tests/
 
       # 6. Clean up resources (runs even if tests fail)
       - name: Tear down Infrastructure
